@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <title>海外机构属地化人员备案</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --primary: #2b7cff;
+      --primary-2: #1c4fb8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --shadow: 0 12px 30px rgba(43, 124, 255, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(120% 140% at 20% 20%, rgba(43,124,255,0.12), transparent 40%), radial-gradient(120% 140% at 80% 0%, rgba(28,79,184,0.12), transparent 35%), var(--bg);
+      color: var(--text);
+    }
+    h2 { margin: 0 0 12px 0; letter-spacing: 0.5px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 18px 8px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .pill {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #f0f4ff;
+      border: 1px solid #dbe5ff;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    select, input, button {
+      font-size: 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      outline: none;
+      transition: all 0.15s ease;
+      background: #fff;
+    }
+    select:focus, input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(43,124,255,0.15); }
+    button {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(43,124,255,0.25);
+    }
+    button.secondary {
+      background: #fff;
+      color: var(--primary-2);
+      border: 1px solid #d3ddff;
+      box-shadow: none;
+    }
+    button:hover { transform: translateY(-1px); }
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    label { display: flex; flex-direction: column; font-size: 12px; gap: 6px; color: var(--muted); }
+    label input, label select { color: var(--text); font-weight: 500; }
+    .section { margin-top: 8px; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 12px;
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+    th, td { padding: 10px 12px; font-size: 12px; text-align: left; }
+    thead { background: linear-gradient(135deg, #f3f6ff, #edf2ff); color: #1f2a44; }
+    tbody tr:nth-child(every) {}
+    tbody tr:nth-child(odd) { background: #fafbff; }
+    tbody tr:hover { background: #eef4ff; }
+    .error { color: #c00; font-size: 12px; min-width: 140px; }
+    .badge { padding: 4px 8px; border-radius: 999px; background: #eef4ff; color: #1f2a44; font-weight: 600; font-size: 12px; }
+    .hidden { display: none !important; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: linear-gradient(135deg, #f7f9ff, #eef3ff);
+      border: 1px solid #e2e8ff;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+    .stat-title { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+    .stat-value { font-size: 20px; font-weight: 700; color: var(--primary-2); }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+    .action-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #e0e7ff;
+      background: #fff;
+      color: #c2410c;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .action-btn:hover { background: #fff5f0; border-color: #fdba74; }
+  </style>
+</head>
+<body>
+  <h2>海外机构属地化（外籍）员工备案登记</h2>
+
+  <div class="card">
+    <div class="row">
+      <div class="pill">
+        <span class="badge">操作</span>
+        <select id="mode">
+          <option value="entry">入职</option>
+          <option value="leave">离职</option>
+        </select>
+      </div>
+      <button id="submitBtn" type="button">保存</button>
+      <button id="importBtn" type="button" class="secondary">导入模板</button>
+      <button id="exportBtn" type="button" class="secondary">导出Excel</button>
+      <input id="fileInput" type="file" accept=".xls,.xlsx" style="display:none" />
+      <span id="msg" class="error"></span>
+    </div>
+    <form id="form">
+      <label class="entry-only">区域总部/事业部/所属企业
+        <select name="dept" required>
+          <option value="海投公司">海投公司</option>
+        </select>
+      </label>
+      <label class="entry-only">海外机构名称
+        <select name="org" required>
+          <option value="海投巴西公司">海投巴西公司</option>
+          <option value="SPSL项目公司">SPSL项目公司</option>
+          <option value="科雷马斯项目公司">科雷马斯项目公司</option>
+        </select>
+      </label>
+      <label class="entry-only">岗位名称<input name="title" required /></label>
+      <label class="entry-only">岗位类别
+        <select name="category" required>
+          <option value="管理">管理</option>
+          <option value="操作服务">操作服务</option>
+        </select>
+      </label>
+      <label class="entry-only">管理层次
+        <select name="level" required>
+          <option value="一般管理">一般管理</option>
+          <option value="中层管理">中层管理</option>
+          <option value="高层管理">高层管理</option>
+          <option value="其他">其他</option>
+        </select>
+      </label>
+      <label>姓名<input name="name" required /></label>
+      <label>公司编号<input name="empId" required /></label>
+      <label class="entry-only">性别<input name="gender" required /></label>
+      <label class="entry-only">出生日期<input name="dob" type="date" required /></label>
+      <label class="entry-only">年龄<input name="age" type="number" min="0" required /></label>
+      <label class="entry-only">国籍<input name="nation" required /></label>
+      <label class="entry-only">最高学历<input name="edu" required /></label>
+      <label class="entry-only">毕业院校<input name="school" required /></label>
+      <label class="entry-only">专业<input name="major" required /></label>
+      <label class="entry-only">首次聘用时间<input name="firstHire" type="date" required /></label>
+      <label class="entry-only">合同开始时间<input name="contractStart" type="date" required /></label>
+      <label class="entry-only">合同结束时间<input name="contractEnd" type="date" required /></label>
+      <label class="entry-only">用工形式<input name="employmentType" required /></label>
+      <label class="entry-only">基本工资<input name="baseSalary" type="number" step="0.01" required /></label>
+      <label class="entry-only">其他薪资<input name="otherSalary" type="number" step="0.01" required /></label>
+      <label class="entry-only">单位承担社保费用<input name="socialCost" type="number" step="0.01" required /></label>
+      <label class="entry-only">汇率<input name="fx" type="number" step="0.0001" required /></label>
+      <label class="leave-only">离职日期<input name="leaveDate" type="date" /></label>
+    </form>
+  </div>
+
+  <div class="card section">
+    <h3>数据概览</h3>
+    <div class="stats-grid" id="stats"></div>
+  </div>
+
+  <div class="card section">
+    <h3>在职人员</h3>
+    <table id="activeTable">
+      <thead>
+        <tr>
+          <th>姓名</th><th>公司编号</th><th>岗位</th><th>所属企业</th><th>合同起</th><th>合同止</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card section">
+    <h3>离职人员</h3>
+    <table id="leaveTable">
+      <thead>
+        <tr>
+          <th>姓名</th><th>公司编号</th><th>岗位</th><th>所属企业</th><th>离职日期</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    const form = document.getElementById('form');
+    const modeSel = document.getElementById('mode');
+    const msg = document.getElementById('msg');
+    const activeTable = document.querySelector('#activeTable tbody');
+    const leaveTable = document.querySelector('#leaveTable tbody');
+    const statsBox = document.getElementById('stats');
+
+    const state = {
+      active: JSON.parse(localStorage.getItem('activeStaff') || '[]'),
+      left: JSON.parse(localStorage.getItem('leftStaff') || '[]'),
+    };
+
+    const fields = [
+      'dept','org','title','category','level','name','gender','empId','dob','age',
+      'nation','edu','school','major','firstHire','contractStart','contractEnd',
+      'employmentType','baseSalary','otherSalary','socialCost','fx','leaveDate'
+    ];
+
+    function setModeUI() {
+      const isEntry = modeSel.value === 'entry';
+      document.querySelectorAll('.entry-only').forEach(el => {
+        el.classList.toggle('hidden', !isEntry);
+        el.querySelectorAll('input,select').forEach(inp => inp.required = isEntry);
+      });
+      document.querySelectorAll('.leave-only').forEach(el => el.classList.toggle('hidden', isEntry));
+      // name & empId required only在入职，其余在离职由逻辑校验
+      form.elements.name.required = isEntry;
+      form.elements.empId.required = isEntry;
+    }
+
+    function save() {
+      localStorage.setItem('activeStaff', JSON.stringify(state.active));
+      localStorage.setItem('leftStaff', JSON.stringify(state.left));
+      render();
+    }
+
+    function renderStats() {
+      const totalActive = state.active.length;
+      const today = new Date();
+      const year = today.getFullYear();
+      const startYear = new Date(year, 0, 1);
+      const endYear = new Date(year, 11, 31, 23, 59, 59, 999);
+      const dayMs = 1000 * 60 * 60 * 24;
+      const clamp = (d) => {
+        const t = new Date(d);
+        return isNaN(t.getTime()) ? null : t;
+      };
+      const overlapDays = (startStr, endStr) => {
+        const s = clamp(startStr) || startYear;
+        const e = clamp(endStr) || endYear;
+        const from = new Date(Math.max(s, startYear));
+        const to = new Date(Math.min(e, endYear));
+        if (to < from) return 0;
+        return Math.floor((to - from) / dayMs) + 1;
+      };
+      const totalDays = Math.floor((today - startYear) / dayMs) + 1;
+      const personDays = [...state.active, ...state.left].reduce((sum, r) => {
+        const end = r.leaveDate ? r.leaveDate : today;
+        return sum + overlapDays(r.contractStart, end);
+      }, 0);
+      const avgYear = totalDays > 0 ? (personDays / totalDays) : 0;
+
+      const perOrgCounts = {};
+      state.active.forEach(r => { perOrgCounts[r.org || '未填机构'] = (perOrgCounts[r.org || '未填机构'] || 0) + 1; });
+
+      const perOrgDays = {};
+      [...state.active, ...state.left].forEach(r => {
+        const org = r.org || '未填机构';
+        const end = r.leaveDate ? r.leaveDate : today;
+        perOrgDays[org] = (perOrgDays[org] || 0) + overlapDays(r.contractStart, end);
+      });
+      const orgAvgEntries = Object.entries(perOrgDays).map(([org, days]) => {
+        const avg = totalDays > 0 ? (days / totalDays) : 0;
+        return `${org}：${avg.toFixed(1)}`;
+      });
+
+      statsBox.innerHTML = `
+        <div class="stat">
+          <p class="stat-title">在职总数</p>
+          <div class="stat-value">${totalActive}</div>
+        </div>
+        <div class="stat">
+          <p class="stat-title">各机构在职数</p>
+          <div class="stat-sub">${Object.entries(perOrgCounts).map(([k,v]) => `${k}：${v}`).join('<br>') || '—'}</div>
+        </div>
+        <div class="stat">
+          <p class="stat-title">本年平均在职（总）</p>
+          <div class="stat-value">${avgYear.toFixed(1)}</div>
+        </div>
+        <div class="stat">
+          <p class="stat-title">本年平均在职（按机构）</p>
+          <div class="stat-sub">${orgAvgEntries.join('<br>') || '—'}</div>
+        </div>
+      `;
+    }
+
+    function render() {
+      activeTable.innerHTML = state.active.map((r, idx) => `
+        <tr>
+          <td>${r.name}</td><td>${r.empId}</td><td>${r.title}</td><td>${r.dept}</td><td>${r.contractStart}</td><td>${r.contractEnd}</td>
+          <td><button class="action-btn" data-action="del-active" data-idx="${idx}">删除</button></td>
+        </tr>
+      `).join('');
+      const sortedLeft = [...state.left].sort((a,b) => (b.leaveDate || '').localeCompare(a.leaveDate || ''));
+      leaveTable.innerHTML = sortedLeft.map((r, idx) => `
+        <tr>
+          <td>${r.name}</td><td>${r.empId}</td><td>${r.title}</td><td>${r.dept}</td><td>${r.leaveDate || ''}</td>
+          <td><button class="action-btn" data-action="del-left" data-idx="${idx}">删除</button></td>
+        </tr>
+      `).join('');
+      renderStats();
+    }
+
+    function clearError() { msg.textContent = ''; }
+
+    document.getElementById('submitBtn').addEventListener('click', () => {
+      clearError();
+      const data = {};
+      fields.forEach(f => data[f] = form.elements[f]?.value?.trim() || '');
+
+      if (modeSel.value === 'entry') {
+        const required = ['dept','org','title','category','level','name','gender','empId','dob','age','nation','edu','school','major','firstHire','contractStart','contractEnd','employmentType','baseSalary','socialCost','fx'];
+        const miss = required.filter(k => !data[k]);
+        if (miss.length) { msg.textContent = '请填写完整必填项'; return; }
+        const dup = state.active.find(r => r.empId === data.empId);
+        if (dup) { msg.textContent = '该公司编号已存在在职表'; return; }
+        state.active.push(data);
+        save();
+      } else {
+        if (!data.name || !data.empId) { msg.textContent = '离职需填写姓名和公司编号'; return; }
+        if (!data.leaveDate) { msg.textContent = '请填写离职日期'; return; }
+        const idx = state.active.findIndex(r => (data.empId && r.empId === data.empId) || (data.name && r.name === data.name));
+        if (idx === -1) { msg.textContent = '在职表未找到该员工'; return; }
+        const record = state.active.splice(idx, 1)[0];
+        record.leaveDate = data.leaveDate;
+        state.left.push(record);
+        save();
+      }
+      form.reset();
+    });
+
+    // 删除
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const idx = Number(btn.dataset.idx);
+      if (action === 'del-active') {
+        state.active.splice(idx, 1);
+        save();
+      }
+      if (action === 'del-left') {
+        state.left.splice(idx, 1);
+        save();
+      }
+    });
+
+    // 导入/导出
+    const fileInput = document.getElementById('fileInput');
+    document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(data, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        const findHeaderRow = () => rawRows.findIndex(r => r.some(v => ['姓名','公司编号','身份证号'].includes(String(v).trim())));
+        const headerIdx = findHeaderRow();
+        if (headerIdx === -1) throw new Error('未找到表头（姓名/公司编号）');
+        const headerRow = rawRows[headerIdx].map(v => String(v).trim());
+        const labelMap = {
+          dept: ['区域总部/事业部/所属企业'],
+          org: ['海外机构名称'],
+          title: ['岗位名称'],
+          category: ['岗位类别'],
+          level: ['管理层次'],
+          name: ['姓名'],
+          gender: ['性别'],
+          empId: ['公司编号','身份证号'],
+          dob: ['出生日期'],
+          age: ['年龄'],
+          nation: ['国籍'],
+          edu: ['最高学历'],
+          school: ['毕业院校','毕业学校'],
+          major: ['专业','所学专业'],
+          firstHire: ['首次聘用时间'],
+          contractStart: ['合同开始时间'],
+          contractEnd: ['合同结束时间'],
+          employmentType: ['用工形式'],
+          baseSalary: ['基本工资','岗位基本工资','岗位基本工资（元/月）','岗位基本工资\n（元/月）'],
+          otherSalary: ['其他薪资','其他薪资或补贴','其他薪资或补贴（元/月）'],
+          socialCost: ['单位承担社保费用','单位承担社保费用（元/月）'],
+          fx: ['汇率','汇率（1人民币=X外币）'],
+          leaveDate: ['离职日期'],
+        };
+        const colIndex = {};
+        Object.entries(labelMap).forEach(([field, labels]) => {
+          colIndex[field] = headerRow.findIndex(h => labels.some(l => h.replace(/\\s+/g,'') === l.replace(/\\s+/g,'')));
+        });
+        const toDate = (v) => {
+          if (typeof v === 'number') {
+            const parsed = XLSX.SSF.parse_date_code(v);
+            if (parsed) return `${parsed.y}-${String(parsed.m).padStart(2,'0')}-${String(parsed.d).padStart(2,'0')}`;
+          }
+          return String(v || '').trim();
+        };
+        const importedActive = [];
+        const importedLeft = [];
+        for (let i = headerIdx + 1; i < rawRows.length; i++) {
+          const row = rawRows[i];
+          if (!row || row.every(v => String(v).trim() === '')) continue;
+          const item = {};
+          Object.keys(labelMap).forEach(f => {
+            const idx = colIndex[f];
+            const val = idx >= 0 ? row[idx] : '';
+            item[f] = ['dob','firstHire','contractStart','contractEnd','leaveDate'].includes(f) ? toDate(val) : (val ?? '');
+          });
+          if (item.leaveDate) importedLeft.push(item); else importedActive.push(item);
+        }
+        state.active = importedActive;
+        state.left = importedLeft;
+        save();
+        msg.textContent = '导入成功';
+      } catch (err) {
+        console.error(err);
+        msg.textContent = '导入失败，请检查模板';
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const headers = [
+        '区域总部/事业部/所属企业','海外机构名称','岗位名称','岗位类别','管理层次',
+        '姓名','性别','公司编号','出生日期','年龄','国籍','最高学历','毕业院校','专业','首次聘用时间',
+        '合同开始时间','合同结束时间','用工形式','基本工资','其他薪资','单位承担社保费用','汇率','离职日期'
+      ];
+      const rows = [
+        ...state.active.map(r => ({...r, leaveDate: ''})),
+        ...state.left
+      ];
+      const data = rows.map(r => ({
+        '区域总部/事业部/所属企业': r.dept || '',
+        '海外机构名称': r.org || '',
+        '岗位名称': r.title || '',
+        '岗位类别': r.category || '',
+        '管理层次': r.level || '',
+        '姓名': r.name || '',
+        '性别': r.gender || '',
+        '公司编号': r.empId || '',
+        '出生日期': r.dob || '',
+        '年龄': r.age || '',
+        '国籍': r.nation || '',
+        '最高学历': r.edu || '',
+        '毕业院校': r.school || '',
+        '专业': r.major || '',
+        '首次聘用时间': r.firstHire || '',
+        '合同开始时间': r.contractStart || '',
+        '合同结束时间': r.contractEnd || '',
+        '用工形式': r.employmentType || '',
+        '基本工资': r.baseSalary || '',
+        '其他薪资': r.otherSalary || '',
+        '单位承担社保费用': r.socialCost || '',
+        '汇率': r.fx || '',
+        '离职日期': r.leaveDate || ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(data, { header: headers });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '备案');
+      XLSX.writeFile(wb, '备案登记导出.xlsx');
+    });
+
+    modeSel.addEventListener('change', setModeUI);
+    setModeUI();
+    render();
+  </script>
+</body>
+</html>
+
